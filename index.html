@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Check the weather in any city around the world"
+    />
+    <!-- Preconnect to external domains for faster loading -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://api.openweathermap.org" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <title>Weather App</title>
+  </head>
+
+  <body>
+    <main class="container" role="main">
+      <form
+        class="search-box"
+        role="search"
+        aria-label="Search for weather by city"
+      >
+        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+        <label for="city-input" class="visually-hidden">Enter city name</label>
+        <div class="input-wrapper">
+          <input
+            type="text"
+            id="city-input"
+            placeholder="Enter your location"
+            autocomplete="off"
+            aria-describedby="search-hint"
+            aria-autocomplete="list"
+            aria-controls="autocomplete-list"
+            aria-expanded="false"
+          />
+        </div>
+        <span id="search-hint" class="visually-hidden"
+          >Press Enter or click the search button to get weather. Use arrow keys
+          to navigate suggestions.</span
+        >
+        <button type="submit" aria-label="Search for weather">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        </button>
+        <ul
+          id="autocomplete-list"
+          class="autocomplete-list"
+          role="listbox"
+          aria-label="City suggestions"
+        ></ul>
+      </form>
+
+      <div class="loading" aria-live="polite" aria-busy="false">
+        <div class="spinner"></div>
+        <p>Fetching weather data...</p>
+      </div>
+
+      <div class="not-found" role="alert">
+        <img
+          src="images/404.png"
+          alt="Location not found illustration"
+          loading="lazy"
+        />
+        <p>Oops! Invalid location :/</p>
+      </div>
+
+      <div class="weather-box" aria-live="polite">
+        <p class="location-name"></p>
+        <img src="" alt="Weather condition" loading="lazy" />
+        <p class="temperature" aria-label="Temperature"></p>
+        <p class="description" aria-label="Weather description"></p>
+      </div>
+
+      <div class="weather-details">
+        <div class="humidity">
+          <i class="fa-solid fa-water" aria-hidden="true"></i>
+          <div class="text">
+            <span aria-label="Humidity percentage"></span>
+            <p>Humidity</p>
+          </div>
+        </div>
+        <div class="wind">
+          <i class="fa-solid fa-wind" aria-hidden="true"></i>
+          <div class="text">
+            <span aria-label="Wind speed"></span>
+            <p>Wind Speed</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script
+      src="https://kit.fontawesome.com/32311e11cb.js"
+      crossorigin="anonymous"
+      defer
+    ></script>
+    <script src="index.js" defer></script>
+  </body>
+</html>

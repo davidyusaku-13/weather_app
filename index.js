@@ -1,0 +1,414 @@
+// DOM Elements - cached for performance
+const container = document.querySelector(".container");
+const searchForm = document.querySelector(".search-box");
+const inputField = document.querySelector("#city-input");
+const weatherBox = document.querySelector(".weather-box");
+const weatherDetails = document.querySelector(".weather-details");
+const error404 = document.querySelector(".not-found");
+const loadingEl = document.querySelector(".loading");
+const autocompleteList = document.querySelector("#autocomplete-list");
+
+// Weather display elements - cached outside fetch function
+const weatherImage = document.querySelector(".weather-box img");
+const temperatureEl = document.querySelector(".weather-box .temperature");
+const descriptionEl = document.querySelector(".weather-box .description");
+const humidityEl = document.querySelector(".weather-details .humidity span");
+const windEl = document.querySelector(".weather-details .wind span");
+const locationNameEl = document.querySelector(".weather-box .location-name");
+
+// Weather condition to image mapping
+const weatherImages = {
+  Clear: "images/clear.png",
+  Rain: "images/rain.png",
+  Snow: "images/snow.png",
+  Clouds: "images/cloud.png",
+  Haze: "images/mist.png",
+  Mist: "images/mist.png",
+  Fog: "images/mist.png",
+  Drizzle: "images/rain.png",
+  Thunderstorm: "images/rain.png",
+};
+
+// Country code to flag emoji converter
+function getCountryFlag(countryCode) {
+  if (!countryCode) return "🌍";
+  const codePoints = countryCode
+    .toUpperCase()
+    .split("")
+    .map((char) => 127397 + char.charCodeAt(0));
+  return String.fromCodePoint(...codePoints);
+}
+
+// API Configuration
+// ⚠️ WARNING: API keys should not be in client-side code!
+// In production, use a backend proxy or serverless function.
+// For demo purposes only:
+const API_KEY = "242e15ebf8386a76ab84fd470a8a1551";
+const API_BASE_URL = "https://api.openweathermap.org/data/2.5/weather";
+const GEO_API_URL = "https://api.openweathermap.org/geo/1.0/direct";
+
+// State management
+let isLoading = false;
+let lastFetchTime = 0;
+const DEBOUNCE_DELAY = 300; // Prevent rapid API calls
+
+// Autocomplete state
+let autocompleteTimeout = null;
+let currentSuggestions = [];
+let highlightedIndex = -1;
+const AUTOCOMPLETE_DEBOUNCE = 300;
+
+/**
+ * Shows the loading state
+ */
+function showLoading() {
+  isLoading = true;
+  loadingEl.classList.add("active");
+  loadingEl.setAttribute("aria-busy", "true");
+  weatherBox.classList.remove("show");
+  weatherDetails.classList.remove("show");
+  error404.classList.remove("show");
+}
+
+/**
+ * Hides the loading state
+ */
+function hideLoading() {
+  isLoading = false;
+  loadingEl.classList.remove("active");
+  loadingEl.setAttribute("aria-busy", "false");
+}
+
+/**
+ * Shows the error state for invalid locations
+ */
+function showError() {
+  hideLoading();
+  weatherBox.classList.remove("show");
+  weatherDetails.classList.remove("show");
+  error404.classList.add("show");
+}
+
+/**
+ * Shows the weather data
+ * @param {Object} data - Weather data from API
+ */
+function showWeather(data) {
+  hideLoading();
+  error404.classList.remove("show");
+
+  // Get weather image from map, fallback to empty string
+  const weatherCondition = data.weather[0].main;
+  weatherImage.src = weatherImages[weatherCondition] || "";
+  weatherImage.alt = `Weather: ${weatherCondition}`;
+
+  // Update location name with flag
+  const flag = getCountryFlag(data.sys.country);
+  locationNameEl.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${data.name}, ${data.sys.country} ${flag}`;
+
+  // Update weather information
+  temperatureEl.innerHTML = `${Math.round(data.main.temp)}<span>°C</span>`;
+  descriptionEl.textContent = data.weather[0].description;
+  humidityEl.textContent = `${data.main.humidity}%`;
+  windEl.textContent = `${Math.round(data.wind.speed)} Km/h`;
+
+  // Show weather elements with animation
+  weatherBox.classList.add("show");
+  weatherDetails.classList.add("show");
+}
+
+/**
+ * Fetches weather data for a given city
+ * @param {string} city - City name to fetch weather for
+ * @param {number} lat - Optional latitude for precise location
+ * @param {number} lon - Optional longitude for precise location
+ */
+async function fetchWeather(city, lat = null, lon = null) {
+  // Debounce check
+  const now = Date.now();
+  if (now - lastFetchTime < DEBOUNCE_DELAY) {
+    return;
+  }
+  lastFetchTime = now;
+
+  // Input validation
+  const trimmedCity = city.trim();
+  if (!trimmedCity && !lat) {
+    return;
+  }
+
+  // Prevent duplicate requests
+  if (isLoading) {
+    return;
+  }
+
+  // Hide autocomplete when fetching
+  hideAutocomplete();
+
+  showLoading();
+
+  try {
+    // Use coordinates if available for more accurate results
+    let url;
+    if (lat !== null && lon !== null) {
+      url = `${API_BASE_URL}?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+    } else {
+      const encodedCity = encodeURIComponent(trimmedCity);
+      url = `${API_BASE_URL}?q=${encodedCity}&units=metric&appid=${API_KEY}`;
+    }
+
+    const response = await fetch(url);
+
+    // Check for network errors
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    // Handle city not found
+    if (data.cod === "404" || data.cod === 404) {
+      showError();
+      return;
+    }
+
+    showWeather(data);
+  } catch (error) {
+    console.error("Error fetching weather data:", error);
+    hideLoading();
+
+    // Show user-friendly error message
+    error404.querySelector("p").textContent =
+      "Unable to fetch weather. Please try again.";
+    showError();
+
+    // Reset error message after showing
+    setTimeout(() => {
+      error404.querySelector("p").textContent = "Oops! Invalid location :/";
+    }, 3000);
+  }
+}
+
+/**
+ * Handles form submission
+ * @param {Event} event - Form submit event
+ */
+function handleSubmit(event) {
+  event.preventDefault();
+  fetchWeather(inputField.value);
+}
+
+// Event Listeners
+searchForm.addEventListener("submit", handleSubmit);
+
+// ==========================================
+// AUTOCOMPLETE FUNCTIONALITY
+// ==========================================
+
+/**
+ * Fetches city suggestions from Geocoding API
+ * @param {string} query - Search query
+ */
+async function fetchCitySuggestions(query) {
+  const trimmedQuery = query.trim();
+  if (trimmedQuery.length < 2) {
+    hideAutocomplete();
+    return;
+  }
+
+  try {
+    const encodedQuery = encodeURIComponent(trimmedQuery);
+    const url = `${GEO_API_URL}?q=${encodedQuery}&limit=5&appid=${API_KEY}`;
+
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    currentSuggestions = data;
+    displaySuggestions(data);
+  } catch (error) {
+    console.error("Error fetching city suggestions:", error);
+    hideAutocomplete();
+  }
+}
+
+/**
+ * Displays autocomplete suggestions
+ * @param {Array} suggestions - Array of city data from Geocoding API
+ */
+function displaySuggestions(suggestions) {
+  autocompleteList.innerHTML = "";
+  highlightedIndex = -1;
+
+  if (suggestions.length === 0) {
+    autocompleteList.innerHTML = `
+      <li class="no-results">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span>No cities found</span>
+      </li>
+    `;
+    showAutocomplete();
+    return;
+  }
+
+  suggestions.forEach((city, index) => {
+    const li = document.createElement("li");
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", "false");
+    li.setAttribute("data-index", index);
+
+    // Build location string with state and country
+    const locationParts = [];
+    if (city.state) locationParts.push(city.state);
+    if (city.country) locationParts.push(city.country);
+
+    // Get country flag emoji
+    const flag = getCountryFlag(city.country);
+
+    li.innerHTML = `
+      <span class="city-flag">${flag}</span>
+      <div class="city-info">
+        <div class="city-name">${city.name}</div>
+        <div class="city-details"><i class="fa-solid fa-location-dot"></i>${locationParts.join(
+          ", "
+        )}</div>
+      </div>
+    `;
+
+    li.addEventListener("click", () => selectSuggestion(index));
+    li.addEventListener("mouseenter", () => highlightSuggestion(index));
+
+    autocompleteList.appendChild(li);
+  });
+
+  showAutocomplete();
+}
+
+/**
+ * Shows the autocomplete dropdown
+ */
+function showAutocomplete() {
+  autocompleteList.classList.add("active");
+  inputField.setAttribute("aria-expanded", "true");
+}
+
+/**
+ * Hides the autocomplete dropdown
+ */
+function hideAutocomplete() {
+  autocompleteList.classList.remove("active");
+  inputField.setAttribute("aria-expanded", "false");
+  highlightedIndex = -1;
+  currentSuggestions = [];
+}
+
+/**
+ * Highlights a suggestion at the given index
+ * @param {number} index - Index to highlight
+ */
+function highlightSuggestion(index) {
+  const items = autocompleteList.querySelectorAll("li[role='option']");
+
+  items.forEach((item, i) => {
+    if (i === index) {
+      item.classList.add("highlighted");
+      item.setAttribute("aria-selected", "true");
+    } else {
+      item.classList.remove("highlighted");
+      item.setAttribute("aria-selected", "false");
+    }
+  });
+
+  highlightedIndex = index;
+}
+
+/**
+ * Selects a suggestion and fetches weather
+ * @param {number} index - Index of selected suggestion
+ */
+function selectSuggestion(index) {
+  const city = currentSuggestions[index];
+  if (!city) return;
+
+  // Build display name
+  const displayParts = [city.name];
+  if (city.state) displayParts.push(city.state);
+  if (city.country) displayParts.push(city.country);
+
+  inputField.value = displayParts.join(", ");
+  hideAutocomplete();
+
+  // Fetch weather using coordinates for accuracy
+  fetchWeather(city.name, city.lat, city.lon);
+}
+
+/**
+ * Handles keyboard navigation in autocomplete
+ * @param {KeyboardEvent} event
+ */
+function handleAutocompleteKeydown(event) {
+  const items = autocompleteList.querySelectorAll("li[role='option']");
+  const isOpen = autocompleteList.classList.contains("active");
+
+  if (!isOpen || items.length === 0) return;
+
+  switch (event.key) {
+    case "ArrowDown":
+      event.preventDefault();
+      highlightSuggestion(
+        highlightedIndex < items.length - 1 ? highlightedIndex + 1 : 0
+      );
+      break;
+
+    case "ArrowUp":
+      event.preventDefault();
+      highlightSuggestion(
+        highlightedIndex > 0 ? highlightedIndex - 1 : items.length - 1
+      );
+      break;
+
+    case "Enter":
+      if (highlightedIndex >= 0) {
+        event.preventDefault();
+        selectSuggestion(highlightedIndex);
+      }
+      break;
+
+    case "Escape":
+      hideAutocomplete();
+      break;
+  }
+}
+
+/**
+ * Handles input changes with debounce
+ */
+function handleInput() {
+  // Clear previous timeout
+  if (autocompleteTimeout) {
+    clearTimeout(autocompleteTimeout);
+  }
+
+  // Debounce the API call
+  autocompleteTimeout = setTimeout(() => {
+    fetchCitySuggestions(inputField.value);
+  }, AUTOCOMPLETE_DEBOUNCE);
+}
+
+// Autocomplete Event Listeners
+inputField.addEventListener("input", handleInput);
+inputField.addEventListener("keydown", handleAutocompleteKeydown);
+
+// Close autocomplete when clicking outside
+document.addEventListener("click", (event) => {
+  if (!searchForm.contains(event.target)) {
+    hideAutocomplete();
+  }
+});
+
+// Close autocomplete on blur (with delay to allow click on suggestions)
+inputField.addEventListener("blur", () => {
+  setTimeout(hideAutocomplete, 200);
+});
