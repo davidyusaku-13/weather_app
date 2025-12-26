@@ -269,6 +269,31 @@ function processDailyForecast(forecastList) {
 }
 
 /**
+ * Processes forecast data into hourly intervals
+ * @param {Array} forecastList - Array of forecast items from API
+ * @returns {Array} Array of hourly forecast objects (next 48 hours)
+ */
+function processHourlyForecast(forecastList) {
+  // Take first 16 items (48 hours in 3-hour intervals)
+  const hourlyData = forecastList.slice(0, 16);
+
+  return hourlyData.map((item) => {
+    const date = new Date(item.dt * 1000);
+    const hour = date.getHours();
+    const ampm = hour >= 12 ? "PM" : "AM";
+    const displayHour = hour % 12 || 12;
+
+    return {
+      time: `${displayHour} ${ampm}`,
+      temp: Math.round(item.main.temp),
+      condition: item.weather[0].main,
+      icon: weatherImages[item.weather[0].main] || "",
+      precipChance: Math.round((item.pop || 0) * 100),
+    };
+  });
+}
+
+/**
  * Handles form submission
  * @param {Event} event - Form submit event
  */
