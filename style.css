@@ -419,6 +419,150 @@ body {
 }
 
 /* ==========================================
+   Forecast Section
+   ========================================== */
+.forecast-section {
+  display: none;
+  padding: 0 20px 24px;
+}
+
+.forecast-section.show {
+  display: block;
+  animation: fadeSlideIn 0.4s ease forwards;
+}
+
+/* Tab Navigation */
+.forecast-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+}
+
+.forecast-tab {
+  flex: 1;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.forecast-tab.active {
+  background: var(--color-primary);
+  color: white;
+}
+
+.forecast-tab:hover:not(.active) {
+  background: var(--color-accent);
+}
+
+/* Forecast Cards Container */
+.forecast-content {
+  position: relative;
+}
+
+.forecast-cards {
+  display: none;
+  gap: 12px;
+  padding: 16px 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.forecast-cards.active {
+  display: flex;
+}
+
+.forecast-cards::-webkit-scrollbar {
+  display: none;
+}
+
+/* Base Card Styles */
+.forecast-card {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  scroll-snap-align: start;
+  transition: all var(--transition);
+  cursor: default;
+}
+
+.forecast-card:hover {
+  background: var(--color-accent);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Daily Forecast Cards */
+.daily-forecast .forecast-card {
+  min-width: 120px;
+}
+
+.forecast-card .day-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.forecast-card .forecast-icon {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.forecast-card .temp-range {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.forecast-card .temp-high {
+  color: var(--color-text);
+}
+
+.forecast-card .temp-low {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.forecast-card .precipitation {
+  font-size: 12px;
+  color: var(--color-secondary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Hourly Forecast Cards */
+.hourly-forecast .forecast-card {
+  min-width: 100px;
+}
+
+.forecast-card .hour-time {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.forecast-card .hour-temp {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* ==========================================
    Animations
    ========================================== */
 .weather-box.show,
@@ -489,5 +633,26 @@ body {
   .weather-details .humidity,
   .weather-details .wind {
     padding: 12px;
+  }
+
+  .forecast-section.show {
+    padding: 0 16px 20px;
+  }
+
+  .forecast-tabs {
+    margin-bottom: 12px;
+  }
+
+  .forecast-tab {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .daily-forecast .forecast-card {
+    min-width: 110px;
+  }
+
+  .hourly-forecast .forecast-card {
+    min-width: 90px;
   }
 }
