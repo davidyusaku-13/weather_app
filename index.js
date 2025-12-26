@@ -200,7 +200,7 @@ function processDailyForecast(forecastList) {
   // Group forecast items by date
   forecastList.forEach((item) => {
     const date = new Date(item.dt * 1000);
-    const dateKey = date.toLocaleDateString("en-US");
+    const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
     if (!dailyMap.has(dateKey)) {
       dailyMap.set(dateKey, {
@@ -228,9 +228,10 @@ function processDailyForecast(forecastList) {
     dayData.conditions.forEach((condition) => {
       conditionCounts[condition] = (conditionCounts[condition] || 0) + 1;
     });
-    const dominantCondition = Object.keys(conditionCounts).reduce((a, b) =>
-      conditionCounts[a] > conditionCounts[b] ? a : b
-    );
+    const conditionKeys = Object.keys(conditionCounts);
+    const dominantCondition = conditionKeys.length > 0
+      ? conditionKeys.reduce((a, b) => conditionCounts[a] > conditionCounts[b] ? a : b)
+      : 'Clear'; // default fallback
 
     // Calculate average precipitation chance
     const avgPrecip = Math.round(
@@ -240,10 +241,10 @@ function processDailyForecast(forecastList) {
     );
 
     // Format day name
-    const today = new Date().toLocaleDateString("en-US");
-    const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString(
-      "en-US"
-    );
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const tomorrowDate = new Date(Date.now() + 86400000);
+    const tomorrow = `${tomorrowDate.getFullYear()}-${String(tomorrowDate.getMonth() + 1).padStart(2, '0')}-${String(tomorrowDate.getDate()).padStart(2, '0')}`;
     let dayName;
     if (dateKey === today) {
       dayName = "Today";
