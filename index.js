@@ -46,6 +46,7 @@ function getCountryFlag(countryCode) {
 const API_KEY = "242e15ebf8386a76ab84fd470a8a1551";
 const API_BASE_URL = "https://api.openweathermap.org/data/2.5/weather";
 const GEO_API_URL = "https://api.openweathermap.org/geo/1.0/direct";
+const FORECAST_API_URL = "https://api.openweathermap.org/data/2.5/forecast";
 
 // State management
 let isLoading = false;
@@ -152,11 +153,11 @@ async function fetchWeather(city, lat = null, lon = null) {
     let weatherUrl, forecastUrl;
     if (lat !== null && lon !== null) {
       weatherUrl = `${API_BASE_URL}?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
-      forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+      forecastUrl = `${FORECAST_API_URL}?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
     } else {
       const encodedCity = encodeURIComponent(trimmedCity);
       weatherUrl = `${API_BASE_URL}?q=${encodedCity}&units=metric&appid=${API_KEY}`;
-      forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${encodedCity}&units=metric&appid=${API_KEY}`;
+      forecastUrl = `${FORECAST_API_URL}?q=${encodedCity}&units=metric&appid=${API_KEY}`;
     }
 
     // Fetch both current weather and forecast in parallel
