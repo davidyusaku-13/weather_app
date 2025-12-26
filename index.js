@@ -190,6 +190,84 @@ async function fetchWeather(city, lat = null, lon = null) {
 }
 
 /**
+ * Processes forecast data into daily summaries
+ * @param {Array} forecastList - Array of forecast items from API
+ * @returns {Array} Array of daily forecast objects
+ */
+function processDailyForecast(forecastList) {
+  const dailyMap = new Map();
+
+  // Group forecast items by date
+  forecastList.forEach((item) => {
+    const date = new Date(item.dt * 1000);
+    const dateKey = date.toLocaleDateString("en-US");
+
+    if (!dailyMap.has(dateKey)) {
+      dailyMap.set(dateKey, {
+        date: date,
+        temps: [],
+        conditions: [],
+        precipChances: [],
+      });
+    }
+
+    const dayData = dailyMap.get(dateKey);
+    dayData.temps.push(item.main.temp);
+    dayData.conditions.push(item.weather[0].main);
+    dayData.precipChances.push(item.pop || 0);
+  });
+
+  // Process each day's data
+  const dailyForecasts = [];
+  dailyMap.forEach((dayData, dateKey) => {
+    const maxTemp = Math.round(Math.max(...dayData.temps));
+    const minTemp = Math.round(Math.min(...dayData.temps));
+
+    // Find most frequent weather condition
+    const conditionCounts = {};
+    dayData.conditions.forEach((condition) => {
+      conditionCounts[condition] = (conditionCounts[condition] || 0) + 1;
+    });
+    const dominantCondition = Object.keys(conditionCounts).reduce((a, b) =>
+      conditionCounts[a] > conditionCounts[b] ? a : b
+    );
+
+    // Calculate average precipitation chance
+    const avgPrecip = Math.round(
+      (dayData.precipChances.reduce((a, b) => a + b, 0) /
+        dayData.precipChances.length) *
+        100
+    );
+
+    // Format day name
+    const today = new Date().toLocaleDateString("en-US");
+    const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString(
+      "en-US"
+    );
+    let dayName;
+    if (dateKey === today) {
+      dayName = "Today";
+    } else if (dateKey === tomorrow) {
+      dayName = "Tomorrow";
+    } else {
+      dayName = dayData.date.toLocaleDateString("en-US", { weekday: "short" });
+    }
+
+    dailyForecasts.push({
+      date: dayData.date,
+      dayName: dayName,
+      maxTemp: maxTemp,
+      minTemp: minTemp,
+      condition: dominantCondition,
+      icon: weatherImages[dominantCondition] || "",
+      precipChance: avgPrecip,
+    });
+  });
+
+  return dailyForecasts.slice(0, 5); // Return max 5 days
+}
+
+/**
  * Handles form submission
  * @param {Event} event - Form submit event
  */
