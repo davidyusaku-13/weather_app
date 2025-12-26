@@ -15,6 +15,9 @@ const descriptionEl = document.querySelector(".weather-box .description");
 const humidityEl = document.querySelector(".weather-details .humidity span");
 const windEl = document.querySelector(".weather-details .wind span");
 const locationNameEl = document.querySelector(".weather-box .location-name");
+const forecastSection = document.querySelector(".forecast-section");
+const dailyForecastContainer = document.querySelector("#daily-forecast");
+const hourlyForecastContainer = document.querySelector("#hourly-forecast");
 
 // Weather condition to image mapping
 const weatherImages = {
@@ -93,8 +96,9 @@ function showError() {
 /**
  * Shows the weather data
  * @param {Object} data - Weather data from API
+ * @param {Object} forecastData - Optional forecast data with daily and hourly arrays
  */
-function showWeather(data) {
+function showWeather(data, forecastData = null) {
   hideLoading();
   error404.classList.remove("show");
 
@@ -116,6 +120,68 @@ function showWeather(data) {
   // Show weather elements with animation
   weatherBox.classList.add("show");
   weatherDetails.classList.add("show");
+
+  // Show forecast if available
+  if (forecastData) {
+    showForecast(forecastData);
+  } else {
+    forecastSection.classList.remove("show");
+  }
+}
+
+/**
+ * Displays forecast data in the UI
+ * @param {Object} forecastData - Object with daily and hourly forecast arrays
+ */
+function showForecast(forecastData) {
+  // Clear existing forecast cards
+  dailyForecastContainer.innerHTML = "";
+  hourlyForecastContainer.innerHTML = "";
+
+  // Render daily forecast cards
+  forecastData.daily.forEach((day) => {
+    const card = document.createElement("div");
+    card.className = "forecast-card";
+
+    const precipHtml =
+      day.precipChance > 0
+        ? `<div class="precipitation"><i class="fa-solid fa-droplet"></i>${day.precipChance}%</div>`
+        : "";
+
+    card.innerHTML = `
+      <div class="day-name">${day.dayName}</div>
+      <img src="${day.icon}" alt="${day.condition}" class="forecast-icon" loading="lazy" />
+      <div class="temp-range">
+        <span class="temp-high">${day.maxTemp}°</span> / <span class="temp-low">${day.minTemp}°</span>
+      </div>
+      ${precipHtml}
+    `;
+
+    dailyForecastContainer.appendChild(card);
+  });
+
+  // Render hourly forecast cards
+  forecastData.hourly.forEach((hour) => {
+    const card = document.createElement("div");
+    card.className = "forecast-card";
+
+    const precipHtml =
+      hour.precipChance > 0
+        ? `<div class="precipitation"><i class="fa-solid fa-droplet"></i>${hour.precipChance}%</div>`
+        : "";
+
+    card.innerHTML = `
+      <div class="hour-time">${hour.time}</div>
+      <img src="${hour.icon}" alt="${hour.condition}" class="forecast-icon" loading="lazy" />
+      <div class="hour-temp">${hour.temp}°</div>
+      ${precipHtml}
+    `;
+
+    hourlyForecastContainer.appendChild(card);
+  });
+
+  // Show forecast section
+  forecastSection.classList.add("show");
 }
 
 /**
