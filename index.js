@@ -18,6 +18,8 @@ const locationNameEl = document.querySelector(".weather-box .location-name");
 const forecastSection = document.querySelector(".forecast-section");
 const dailyForecastContainer = document.querySelector("#daily-forecast");
 const hourlyForecastContainer = document.querySelector("#hourly-forecast");
+const forecastTabs = document.querySelectorAll(".forecast-tab");
+const forecastCardsContainers = document.querySelectorAll(".forecast-cards");
 
 // Weather condition to image mapping
 const weatherImages = {
@@ -611,25 +613,31 @@ inputField.addEventListener("blur", () => {
  * @param {string} tabName - Name of tab to switch to ('daily' or 'hourly')
  */
 function switchForecastTab(tabName) {
-  const tabs = document.querySelectorAll(".forecast-tab");
-  const forecastCards = document.querySelectorAll(".forecast-cards");
+  // Validate input
+  if (!tabName || (tabName !== 'daily' && tabName !== 'hourly')) {
+    console.warn(`Invalid tab name: ${tabName}. Expected 'daily' or 'hourly'.`);
+    return;
+  }
 
-  tabs.forEach((tab) => {
+  forecastTabs.forEach((tab) => {
     const isActive = tab.dataset.tab === tabName;
     tab.classList.toggle("active", isActive);
     tab.setAttribute("aria-pressed", isActive.toString());
   });
 
-  forecastCards.forEach((cards) => {
+  forecastCardsContainers.forEach((cards) => {
     const isActive = cards.id === `${tabName}-forecast`;
     cards.classList.toggle("active", isActive);
   });
 }
 
 // Add click event listeners to forecast tabs
+// Using event delegation for efficiency and future-proofing
 document.addEventListener("click", (event) => {
   if (event.target.classList.contains("forecast-tab")) {
     const tabName = event.target.dataset.tab;
-    switchForecastTab(tabName);
+    if (tabName) {
+      switchForecastTab(tabName);
+    }
   }
 });
