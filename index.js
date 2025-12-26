@@ -148,31 +148,49 @@ async function fetchWeather(city, lat = null, lon = null) {
   showLoading();
 
   try {
-    // Use coordinates if available for more accurate results
-    let url;
+    // Build URLs for both current weather and forecast
+    let weatherUrl, forecastUrl;
     if (lat !== null && lon !== null) {
-      url = `${API_BASE_URL}?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+      weatherUrl = `${API_BASE_URL}?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
+      forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`;
     } else {
       const encodedCity = encodeURIComponent(trimmedCity);
-      url = `${API_BASE_URL}?q=${encodedCity}&units=metric&appid=${API_KEY}`;
+      weatherUrl = `${API_BASE_URL}?q=${encodedCity}&units=metric&appid=${API_KEY}`;
+      forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${encodedCity}&units=metric&appid=${API_KEY}`;
     }
 
-    const response = await fetch(url);
+    // Fetch both current weather and forecast in parallel
+    const [weatherResponse, forecastResponse] = await Promise.all([
+      fetch(weatherUrl),
+      fetch(forecastUrl),
+    ]);
 
     // Check for network errors
-    if (!response.ok && response.status !== 404) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+    if (!weatherResponse.ok && weatherResponse.status !== 404) {
+      throw new Error(`HTTP error! status: ${weatherResponse.status}`);
     }
 
-    const data = await response.json();
+    const weatherData = await weatherResponse.json();
 
     // Handle city not found
-    if (data.cod === "404" || data.cod === 404) {
+    if (weatherData.cod === "404" || weatherData.cod === 404) {
       showError();
       return;
     }
 
-    showWeather(data);
+    // Process forecast data (gracefully handle failure)
+    let forecastData = null;
+    if (forecastResponse.ok) {
+      const forecastJson = await forecastResponse.json();
+      if (forecastJson.list && forecastJson.list.length > 0) {
+        forecastData = {
+          daily: processDailyForecast(forecastJson.list),
+          hourly: processHourlyForecast(forecastJson.list),
+        };
+      }
+    }
+
+    showWeather(weatherData, forecastData);
   } catch (error) {
     console.error("Error fetching weather data:", error);
     hideLoading();
