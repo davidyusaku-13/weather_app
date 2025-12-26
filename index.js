@@ -601,3 +601,35 @@ document.addEventListener("click", (event) => {
 inputField.addEventListener("blur", () => {
   setTimeout(hideAutocomplete, 200);
 });
+
+// ==========================================
+// FORECAST TAB SWITCHING
+// ==========================================
+
+/**
+ * Handles forecast tab switching
+ * @param {string} tabName - Name of tab to switch to ('daily' or 'hourly')
+ */
+function switchForecastTab(tabName) {
+  const tabs = document.querySelectorAll(".forecast-tab");
+  const forecastCards = document.querySelectorAll(".forecast-cards");
+
+  tabs.forEach((tab) => {
+    const isActive = tab.dataset.tab === tabName;
+    tab.classList.toggle("active", isActive);
+    tab.setAttribute("aria-pressed", isActive.toString());
+  });
+
+  forecastCards.forEach((cards) => {
+    const isActive = cards.id === `${tabName}-forecast`;
+    cards.classList.toggle("active", isActive);
+  });
+}
+
+// Add click event listeners to forecast tabs
+document.addEventListener("click", (event) => {
+  if (event.target.classList.contains("forecast-tab")) {
+    const tabName = event.target.dataset.tab;
+    switchForecastTab(tabName);
+  }
+});
